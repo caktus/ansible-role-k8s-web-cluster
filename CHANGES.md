@@ -4,6 +4,10 @@ This project uses [semantic versioning](https://semver.org/).
 
 ## Changes
 
+### v1.15.0
+
+* Add new tasks to manage LBC CRD upgrades and upgrade aws load balancer controller to latest v3.7.1.
+
 ### v1.14.0
 
 * Bump Traefik helm chart to v41.5.0.
