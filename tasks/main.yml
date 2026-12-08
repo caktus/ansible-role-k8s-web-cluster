@@ -103,6 +103,30 @@
             namespace: "kube-system"
             annotations:
               eks.amazonaws.com/role-arn: "{{ iam_role.iam_role.arn }}"
+    
+    # Apply the latest AWS-vended CRDs before every chart upgrade, as per the
+    # release notes:
+    # kubectl apply -k "github.com/aws/eks-charts/stable/aws-load-balancer-controller/crds?ref=master"
+    - name: Get list of LBC CRD manifest metadata from GitHub
+      ansible.builtin.uri:
+        url: "https://api.github.com/repos/aws/eks-charts/contents/stable/aws-load-balancer-controller/crds?ref=master"
+        return_content: yes
+      register: lbc_crd_list
+
+    - name: Download and Apply LBC CRDs
+      kubernetes.core.k8s:
+        context: "{{ k8s_context|mandatory }}"
+        kubeconfig: "{{ k8s_kubeconfig }}"
+        state: present
+        # These files are multi-doc YAML (multiple CRDs per file),
+        # so split them into a list of resources.
+        definition: "{{ lookup('url', item.download_url, split_lines=False) | from_yaml_all }}"
+      loop: "{{ lbc_crd_list.json }}"
+      loop_control:
+        label: "{{ item.name }}"
+      when:
+        - item.name.endswith('.yaml')
+        - item.name != 'kustomization.yaml' # Skip, it is not a CRD
 
     - name: Add AWS Load Balancer Controller
       kubernetes.core.helm:
